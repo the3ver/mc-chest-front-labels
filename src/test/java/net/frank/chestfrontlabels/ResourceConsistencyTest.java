@@ -40,7 +40,7 @@ class ResourceConsistencyTest {
         assertTrue(Files.readString(Path.of("stonecutter.gradle")).contains("stonecutter.active '26.3'"));
     }
 
-    // "//?" ist für Stonecutter ein normaler Kommentar, die Versionsweiche wäre wirkungslos
+    // Ein Leerzeichen zwischen Schrägstrichen und Fragezeichen macht die Versionsweiche zum normalen Kommentar
     @Test
     void stonecutterMarkersSurviveFormatting() throws IOException {
         try (Stream<Path> files = Files.walk(Path.of("src"))) {

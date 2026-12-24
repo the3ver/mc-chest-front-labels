@@ -4,12 +4,10 @@ plugins {
 	id 'net.ltgt.errorprone' version '5.1.1'
 }
 
-// Bis 1.21.11 ist Minecraft obfuskiert: anderes Loom-Plugin, Mappings und remapJar
+// Bis 1.21.11 ist Minecraft obfuskiert: anderes Loom-Plugin und Mappings
 def obfuscated = stonecutter.eval(stonecutter.current.version, '<26.1')
 apply plugin: obfuscated ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
 def javaVersion = project.property('java_version').toString().toInteger()
-def jarTaskName = obfuscated ? 'remapJar' : 'jar'
-def sourcesJarTaskName = obfuscated ? 'remapSourcesJar' : 'sourcesJar'
 // Minecraft-Versionen, die das JAR dieses Nodes abdeckt
 def gameVersions = project.property('game_versions').toString().split(',')
 
@@ -31,7 +29,7 @@ version = "${project.property('version')}+${stonecutter.current.project}"
 
 // Ohne archivesName hieße das JAR wie der Node (z. B. 26.3)
 base {
-	archivesName = 'chest-front-labels'
+	archivesName = project.property('archives_base_name')
 }
 
 loom {
