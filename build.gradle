@@ -1,7 +1,11 @@
 plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
-	id 'com.diffplug.spotless' version '8.10.4'
 	id 'net.ltgt.errorprone' version '5.1.1'
+}
+
+// Ohne archivesName hieße das JAR wie der Node (z. B. 26.3)
+base {
+	archivesName = 'chest-front-labels'
 }
 
 loom {
@@ -29,6 +33,8 @@ loom {
 
 	runs {
 		client {
+			// Gemeinsames run/ im Wurzelverzeichnis: vorhandene Welten bleiben erreichbar
+			runDir '../../run'
 			// Fester Name = feste Offline-UUID, sonst gehört der Einzelspieler-Spielstand bei jedem Start einem neuen Spieler
 			programArgs "--username", "Frank"
 		}
@@ -47,17 +53,10 @@ dependencies {
 	errorprone "com.uber.nullaway:nullaway:0.14.3"
 }
 
-spotless {
-	java {
-		target 'src/*/java/**/*.java'
-		palantirJavaFormat()
-		removeUnusedImports()
-		endWithNewline()
-	}
-}
-
 test {
 	useJUnitPlatform()
+	// Die Ressourcentests lesen src/ relativ zum Repo, nicht zum Node
+	workingDir = rootDir
 }
 
 processResources {
@@ -91,10 +90,20 @@ java {
 }
 
 jar {
-	def projectName = project.name
+	def projectName = base.archivesName.get()
 	inputs.property "projectName", projectName
 
-	from("LICENSE") {
+	from(rootProject.file("LICENSE")) {
 		rename { "${it}_$projectName"}
 	}
+}
+
+// Alle Versionen legen ihre JARs gemeinsam in build/libs/ des Repos ab (CI-Artefakt, Release)
+def collectJars = tasks.register('collectJars', Copy) {
+	from tasks.named('jar'), tasks.named('sourcesJar')
+	into rootProject.layout.buildDirectory.dir('libs')
+}
+
+tasks.named('assemble') {
+	dependsOn collectJars
 }
