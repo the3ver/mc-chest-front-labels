@@ -63,8 +63,13 @@ public final class ChestLabels {
     private ChestLabels() {}
 
     public static void register() {
+        //? if >=26.1 {
         PayloadTypeRegistry.clientboundPlay().register(OpenEditorPayload.TYPE, OpenEditorPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SetLabelPayload.TYPE, SetLabelPayload.CODEC);
+        //?} else {
+        /*PayloadTypeRegistry.playS2C().register(OpenEditorPayload.TYPE, OpenEditorPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(SetLabelPayload.TYPE, SetLabelPayload.CODEC);
+        *///?}
         ServerPlayNetworking.registerGlobalReceiver(
                 SetLabelPayload.TYPE, (payload, context) -> setLabel(context.player(), payload.pos(), payload.label()));
 

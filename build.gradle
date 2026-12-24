@@ -1,7 +1,33 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
 	id 'net.ltgt.errorprone' version '5.1.1'
 }
+
+// Bis 1.21.11 ist Minecraft obfuskiert: anderes Loom-Plugin, Mappings und remapJar
+def obfuscated = stonecutter.eval(stonecutter.current.version, '<26.1')
+apply plugin: obfuscated ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+def javaVersion = project.property('java_version').toString().toInteger()
+def jarTaskName = obfuscated ? 'remapJar' : 'jar'
+def sourcesJarTaskName = obfuscated ? 'remapSourcesJar' : 'sourcesJar'
+// Minecraft-Versionen, die das JAR dieses Nodes abdeckt
+def gameVersions = project.property('game_versions').toString().split(',')
+
+// Reine Umbenennungen zwischen 26.x (Stand in src/) und 1.21.11; strukturelle Unterschiede stehen als //? im Code.
+// Die Ersetzung läuft in beide Richtungen, die Suchtexte müssen also in beiden Ständen eindeutig sein.
+stonecutter.replacements.string(obfuscated) {
+	replace 'GuiGraphicsExtractor', 'GuiGraphics'
+	replace 'graphics.centeredText(', 'graphics.drawCenteredString('
+	replace 'renderer.state.level.CameraRenderState', 'renderer.state.CameraRenderState'
+	replace 'renderer/state/level/CameraRenderState', 'renderer/state/CameraRenderState'
+	replace 'Screens.getFont(', 'Screens.getTextRenderer('
+	replace 'Screens.getWidgets(', 'Screens.getButtons('
+	replace 'client.gui.setScreen(', 'client.setScreen('
+	replace 'client().gui.setScreen(', 'client().setScreen('
+}
+
+// JAR-Namen und Modversion tragen die Minecraft-Version: chest-front-labels-<mod>+<mc>.jar
+version = "${project.property('version')}+${stonecutter.current.project}"
 
 // Ohne archivesName hieße das JAR wie der Node (z. B. 26.3)
 base {
@@ -33,8 +59,11 @@ loom {
 
 	runs {
 		client {
-			// Gemeinsames run/ im Wurzelverzeichnis: vorhandene Welten bleiben erreichbar
-			runDir '../../run'
+			// Die Hauptversion behält run/ im Wurzelverzeichnis (vorhandene Welten). Andere Versionen
+			// bekommen versions/<mc>/run, ein Weltenordner verträgt keine gemischten Versionen.
+			if (stonecutter.current.project == '26.3') {
+				runDir '../../run'
+			}
 			// Fester Name = feste Offline-UUID, sonst gehört der Einzelspieler-Spielstand bei jedem Start einem neuen Spieler
 			programArgs "--username", "Frank"
 		}
@@ -43,8 +72,13 @@ loom {
 
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	if (obfuscated) {
+		mappings loom.officialMojangMappings()
+	}
+	def modDependency = obfuscated ? 'modImplementation' : 'implementation'
+	add modDependency, "net.fabricmc:fabric-loader:${project.loader_version}"
+	add modDependency, "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
 	testImplementation "org.junit.jupiter:junit-jupiter:6.1.3"
 	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
@@ -57,19 +91,22 @@ test {
 	useJUnitPlatform()
 	// Die Ressourcentests lesen src/ relativ zum Repo, nicht zum Node
 	workingDir = rootDir
+	// Ohne diese Eingaben gilt der Test nach Änderungen an den gelesenen Dateien als aktuell
+	inputs.dir(rootProject.file('src'))
+	inputs.file(rootProject.file('stonecutter.gradle'))
 }
 
 processResources {
-	def version = project.version
-	inputs.property "version", version
+	def values = [version: project.version, minecraft_range: project.property('minecraft_range'), java_version: javaVersion]
+	inputs.properties values
 
 	filesMatching("fabric.mod.json") {
-		expand "version": version
+		expand values
 	}
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
+	it.options.release = javaVersion
 	it.options.compilerArgs.add("-Werror")
 	it.options.errorprone {
 		error("NullAway")
@@ -98,12 +135,32 @@ jar {
 	}
 }
 
-// Alle Versionen legen ihre JARs gemeinsam in build/libs/ des Repos ab (CI-Artefakt, Release)
-def collectJars = tasks.register('collectJars', Copy) {
-	from tasks.named('jar'), tasks.named('sourcesJar')
-	into rootProject.layout.buildDirectory.dir('libs')
+// Produktions-Client mit dem fertigen JAR (nicht dem Dev-Stand) je abgedeckter Minecraft-Version:
+// ./gradlew :26.4:productionGameTest26.4
+def gametestJar = tasks.register('gametestJar', Jar) {
+	from sourceSets.gametest.output
+	archiveClassifier = 'gametest'
+	destinationDirectory = layout.buildDirectory.dir('gametest-jar')
+}
+if (obfuscated) {
+	gametestJar = tasks.register('remapGametestJar', net.fabricmc.loom.task.RemapJarTask) {
+		inputFile = tasks.named('gametestJar').flatMap { it.archiveFile }
+		classpath.from(sourceSets.gametest.runtimeClasspath)
+		addNestedDependencies = false
+		archiveClassifier = 'gametest-intermediary'
+		destinationDirectory = layout.buildDirectory.dir('gametest-jar')
+	}
 }
 
-tasks.named('assemble') {
-	dependsOn collectJars
+gameVersions.each { gameVersion ->
+	tasks.register("productionGameTest${gameVersion}", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+		group = 'verification'
+		minecraftVersion = gameVersion
+		mods.from(gametestJar)
+		runDir = layout.buildDirectory.dir("run/production-${gameVersion}")
+		javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(javaVersion) }
+		// Looms XVFB-Modus erlaubt Vulkan auf der CPU und stürzt mit Mesa ab; Bildschirm stellt der Aufrufer (xvfb-run)
+		useXVFB = false
+		jvmArgs.add('-Dfabric.client.gametest')
+	}
 }

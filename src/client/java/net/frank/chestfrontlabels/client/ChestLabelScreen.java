@@ -60,8 +60,16 @@ public class ChestLabelScreen extends Screen {
     }
 
     @Override
+    //? if >=26.4 {
+    /*public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+    *///?} elif >=26.1 {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        //?} else {
+        /*public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+            super.render(graphics, mouseX, mouseY, partialTick);
+        *///?}
         graphics.centeredText(font, title, width / 2, height / 2 - 40, 0xFFFFFFFF);
         graphics.centeredText(
                 font, Component.translatable("screen.chest-front-labels.info"), width / 2, height / 2 - 26, 0xFFA0A0A0);

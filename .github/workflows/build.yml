@@ -30,11 +30,12 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      # build baut und testet alle Versionen unter versions/; die Gametests werden nur kompiliert
       - name: Build Mod with Gradle
-        run: ./gradlew build
+        run: ./gradlew build gametestClasses
 
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v7
         with:
           name: chest-front-labels-build
-          path: build/libs/
+          path: versions/*/build/libs/

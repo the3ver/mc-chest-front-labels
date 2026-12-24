@@ -1,5 +1,6 @@
 package net.frank.chestfrontlabels.gametest;
 
+import java.util.Objects;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -29,20 +30,29 @@ public class ChestLabelClientGameTest implements FabricClientGameTest {
             game.getServer().runCommand("setblock 0 100 0 chest[facing=south]");
             game.getServer().runCommand("setblock 2 100 0 chest[facing=south,type=right]");
             game.getServer().runCommand("setblock 3 100 0 chest[facing=south,type=left]");
+            game.getServer().runCommand("tp @p 2.0 100 2.8 180 30");
+            context.runOnClient(client -> {
+                //? if >=26.1 {
+                if (!client.gui.hud.isHidden()) client.gui.hud.toggle();
+                //?} else {
+                /*client.options.hideGui = true;
+                 *///?}
+            });
+            //? if >=26.1 {
+            game.getConnection().waitForChunksRender();
+            //?} else {
+            /*game.getClientWorld().waitForChunksRender();
+             *///?}
+            // Erst beschriften, wenn der Client die Truhen kennt, sonst kommt die Änderung vor dem Block an
             game.getServer().runOnServer(server -> {
                 label(server.overworld(), SINGLE, "Erze\nKohle");
                 label(server.overworld(), DOUBLE_LEFT, "Holz, Stein und Glas");
                 label(server.overworld(), DOUBLE_RIGHT, "Holz, Stein und Glas");
             });
-            game.getServer().runCommand("tp @p 2.0 100 2.8 180 30");
-            context.runOnClient(client -> {
-                if (!client.gui.hud.isHidden()) client.gui.hud.toggle();
-            });
-            game.getConnection().waitForChunksRender();
             context.waitTicks(20);
 
             String synced = context.computeOnClient(client ->
-                    game.getConnection().getClientLevel().getBlockEntity(SINGLE) instanceof ChestBlockEntity chest
+                    Objects.requireNonNull(client.level).getBlockEntity(SINGLE) instanceof ChestBlockEntity chest
                             ? ChestLabels.labelOf(chest)
                             : "");
             if (!synced.equals("Erze\nKohle"))

@@ -33,7 +33,9 @@ fi
 
 log="$stamp_dir/last.log"
 start=$SECONDS
-./gradlew spotlessApply check clientClasses --console=plain -q >"$log" 2>&1
+# Zwei Läufe: im selben Lauf generiert Stonecutter unter Umständen noch aus den unformatierten Quellen
+./gradlew spotlessApply --console=plain -q >"$log" 2>&1 \
+  && ./gradlew check clientClasses gametestClasses --console=plain -q >>"$log" 2>&1
 status=$?
 secs=$((SECONDS - start))
 

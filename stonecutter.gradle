@@ -15,6 +15,9 @@ spotless {
 	java {
 		target 'src/*/java/**/*.java'
 		palantirJavaFormat()
+		// palantir macht aus Stonecutter-Markern normale Kommentare ("// ?") und trennt "*///?}" auf
+		replaceRegex 'Stonecutter-Ende', '\\*/\\s*\n\\s*// \\?\\}', '*///?}'
+		replaceRegex 'Stonecutter-Marker', '(?m)// \\?', '//?'
 		removeUnusedImports()
 		endWithNewline()
 	}

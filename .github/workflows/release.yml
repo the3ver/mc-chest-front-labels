@@ -1,4 +1,4 @@
-# GitHub-, Modrinth- und CurseForge-Release mit JAR und Changelog-Auszug, ausgelöst durch einen Tag v* oder manuell für einen vorhandenen Tag
+# GitHub-, Modrinth- und CurseForge-Release mit einem JAR je Minecraft-Version und Changelog-Auszug, ausgelöst durch einen Tag v* oder manuell für einen vorhandenen Tag
 name: Publish Release
 
 on:
@@ -20,10 +20,12 @@ permissions:
   contents: write
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
 
     steps:
       - name: Checkout tag
@@ -44,18 +46,68 @@ jobs:
       - name: Build Mod
         run: chmod +x gradlew && ./gradlew build
 
+      # Tags bis v0.1.5 haben kein versions/: ein JAR in build/libs, nur 26.3
+      - name: Collect JARs and plan uploads
+        id: plan
+        run: |
+          shopt -s nullglob
+          mkdir dist
+          cp build/libs/chest-front-labels-*.jar versions/*/build/libs/chest-front-labels-*.jar dist/
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import glob, json
+
+          def properties(path):
+              lines = (line.strip() for line in open(path, encoding="utf-8"))
+              return dict(line.split("=", 1) for line in lines if "=" in line and not line.startswith("#"))
+
+          mod = properties("gradle.properties")["version"]
+          uploads = []
+          for path in sorted(glob.glob("versions/*/gradle.properties")):
+              node = properties(path)
+              uploads.append({
+                  "version": mod + "+" + path.split("/")[1],
+                  "game_versions": node["game_versions"].replace(",", "\n"),
+                  "java": "Java " + node["java_version"],
+              })
+          if not uploads:
+              uploads = [{"version": mod, "game_versions": "26.3", "java": "Java 25"}]
+          print("matrix=" + json.dumps({"include": uploads}))
+          EOF
+
       - name: Release notes
         # Config immer von main, ältere Tags haben noch keine cliff.toml
         run: |
           git show origin/main:cliff.toml > cliff.toml
-          pipx run git-cliff --current --strip header > notes.md
-          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+          pipx run git-cliff --current --strip header > dist/notes.md
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$TAG" > /dev/null 2>&1             || gh release create "$TAG" build/libs/chest-front-labels-*[0-9].jar --title "$TAG" --notes-file notes.md
+          gh release view "$TAG" > /dev/null 2>&1 \
+            || gh release create "$TAG" dist/chest-front-labels-*[0-9].jar --title "$TAG" --notes-file dist/notes.md
+
+      - name: Pass JARs to the upload jobs
+        uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: dist/
+
+  # Ein Upload je JAR, weil Spielversionen und Java sich unterscheiden
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
+
+    steps:
+      - name: Download JARs
+        uses: actions/download-artifact@v7
+        with:
+          name: release
+          path: dist
 
       # Ohne ID und Token überspringt mc-publish die Plattform, manuell lässt sich so eine einzelne nachholen
       - name: Publish to Modrinth and CurseForge
@@ -65,15 +117,15 @@ jobs:
           modrinth-token: ${{ inputs.platforms != 'curseforge' && secrets.MODRINTH_TOKEN || '' }}
           curseforge-id: ${{ inputs.platforms != 'modrinth' && '1778400' || '' }}
           curseforge-token: ${{ inputs.platforms != 'modrinth' && secrets.CURSEFORGE_TOKEN || '' }}
-          name: Chest Front Labels ${{ env.VERSION }}
-          version: ${{ env.VERSION }}
+          name: Chest Front Labels ${{ matrix.version }}
+          version: ${{ matrix.version }}
           version-type: release
-          changelog-file: notes.md
+          changelog-file: dist/notes.md
           # Erste Datei ist die Haupt-JAR, die Sources-JAR wird Zusatzdatei
           files: |
-            build/libs/chest-front-labels-*[0-9].jar
-            build/libs/chest-front-labels-*-sources.jar
+            dist/chest-front-labels-${{ matrix.version }}.jar
+            dist/chest-front-labels-${{ matrix.version }}-sources.jar
           loaders: fabric
-          game-versions: 26.3
-          java: Java 25
+          game-versions: ${{ matrix.game_versions }}
+          java: ${{ matrix.java }}
           dependencies: fabric-api(required)

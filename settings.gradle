@@ -17,7 +17,7 @@ plugins {
 // Eine Codebasis, ein Node je Minecraft-Version unter versions/<mc>/; build.gradle gilt für alle
 stonecutter {
 	create(rootProject) {
-		versions '26.3'
+		versions '1.21.11', '26.3', '26.4'
 		vcsVersion = '26.3'
 	}
 }
