@@ -1,6 +1,8 @@
 package net.frank.chestfrontlabels;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
 import java.io.IOException;
@@ -29,6 +31,24 @@ class ResourceConsistencyTest {
             Set<String> present = files.map(p -> p.getFileName().toString().replace(".java", ""))
                     .collect(Collectors.toCollection(TreeSet::new));
             assertEquals(listed, present);
+        }
+    }
+
+    // Wer mit umgeschalteter Stonecutter-Version committet, legt src/ im Stand einer anderen Version ab
+    @Test
+    void sourcesAreCommittedForMainVersion() throws IOException {
+        assertTrue(Files.readString(Path.of("stonecutter.gradle")).contains("stonecutter.active '26.3'"));
+    }
+
+    // Ein Leerzeichen zwischen Schrägstrichen und Fragezeichen macht die Versionsweiche zum normalen Kommentar
+    @Test
+    void stonecutterMarkersSurviveFormatting() throws IOException {
+        try (Stream<Path> files = Files.walk(Path.of("src"))) {
+            for (Path file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
+                if (!file.endsWith("ResourceConsistencyTest.java")) {
+                    assertFalse(Files.readString(file).contains("// " + "?"), file.toString());
+                }
+            }
         }
     }
 

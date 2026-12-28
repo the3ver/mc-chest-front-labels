@@ -81,7 +81,11 @@ public class ChestRendererMixin {
         poseStack.pushPose();
         poseStack.translate(0.5f, 0.5f, 0.5f);
         // Danach zeigt +Z zur Truhenfront (SOUTH = 0°)
+        //? if >=26.1 {
         poseStack.rotateDegrees(Axis.YP, -state.facing.toYRot());
+        //?} else {
+        /*poseStack.mulPose(Axis.YP.rotationDegrees(-state.angle));
+         *///?}
         // Die rechte Hälfte liegt von der linken aus bei -X (ChestBlock.getConnectedDirection: im Uhrzeigersinn)
         poseStack.translate(isDouble ? -0.5f : 0.0f, TEXT_CENTER_Y, FRONT_Z);
         poseStack.scale(scale, -scale, scale);

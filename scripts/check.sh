@@ -13,7 +13,7 @@ mkdir -p "$stamp_dir"
 
 # Fingerabdruck aller Eingaben des Builds: HEAD + uncommittete Aenderungen + neue Dateien
 fingerprint() {
-  local paths=(src build.gradle gradle.properties settings.gradle)
+  local paths=(src versions build.gradle stonecutter.gradle gradle.properties settings.gradle)
   {
     git rev-parse HEAD
     git diff HEAD -- "${paths[@]}"
@@ -33,11 +33,13 @@ fi
 
 log="$stamp_dir/last.log"
 start=$SECONDS
-./gradlew spotlessApply check clientClasses --console=plain -q >"$log" 2>&1
+# Zwei Läufe: im selben Lauf generiert Stonecutter unter Umständen noch aus den unformatierten Quellen
+./gradlew spotlessApply --console=plain -q >"$log" 2>&1 \
+  && ./gradlew check clientClasses gametestClasses --console=plain -q >>"$log" 2>&1
 status=$?
 secs=$((SECONDS - start))
 
-results=build/test-results/test
+results="versions/*/build/test-results/test"
 py=$(command -v python || command -v python3)
 summary=$(PYTHONIOENCODING=utf-8 "$py" - "$results" <<'EOF'
 import sys, glob, xml.etree.ElementTree as ET

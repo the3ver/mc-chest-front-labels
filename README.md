@@ -1,8 +1,16 @@
 # Chest Front Labels
 
-Kleine Fabric-Mod für Minecraft 26.3 mit genau einer Funktion: Truhen lassen sich wie Schilder beschriften.
+Kleine Fabric-Mod für Minecraft mit genau einer Funktion: Truhen lassen sich wie Schilder beschriften.
 
 Anleitung: https://the3ver.github.io/mc-chest-front-labels/
+
+## Unterstützte Versionen
+
+| Minecraft | JAR | Java |
+|---|---|---|
+| 26.4, 26.4.1 | `chest-front-labels-<Version>+26.4.jar` | 25 |
+| 26.3 | `chest-front-labels-<Version>+26.3.jar` | 25 |
+| 1.21.11 | `chest-front-labels-<Version>+1.21.11.jar` | 21 |
 
 ## Benutzung
 
@@ -16,7 +24,11 @@ Die Mod muss auf Server und Client installiert sein. Die Beschriftung wird mit d
 
 ## Entwicklung
 
-- Java 25, Fabric Loader >= 0.20.0, Fabric API
-- Build und Tests: `./gradlew build`
+Eine Codebasis für alle Versionen ([Stonecutter](https://codeberg.org/stonecutter/stonecutter)). `src/` steht im Stand von 26.3, Abweichungen stehen als `//?`-Kommentare im Code, reine Umbenennungen in `build.gradle`.
+
+- JDK 25 (Java 21 für den Produktionstest von 1.21.11 lädt Gradle selbst), Fabric Loader >= 0.20.0, Fabric API
+- Build und Tests aller Versionen: `./gradlew build`, JARs in `versions/<mc>/build/libs/`
 - Formatieren: `./gradlew spotlessApply`
-- Client starten: `./gradlew runClient`
+- Client starten: `./gradlew :26.3:runClient`
+- Client-Gametest: `./gradlew :<mc>:runClientGameTest`
+- Fertiges JAR im Produktions-Client testen: `./gradlew :26.4:productionGameTest26.4`

@@ -1,0 +1,24 @@
+// Stonecutter-Steuerung im Wurzelprojekt. Gebaut wird in versions/<mc>/ mit build.gradle.
+plugins {
+	id 'dev.kikugie.stonecutter'
+	id 'com.diffplug.spotless' version '8.10.4'
+}
+
+// Für diese Version steht src/ unverändert da; wechseln: ./gradlew "Set active project to <mc>"
+stonecutter.active '26.3' /* [SC] DO NOT EDIT */
+
+repositories {
+	mavenCentral()
+}
+
+spotless {
+	java {
+		target 'src/*/java/**/*.java'
+		palantirJavaFormat()
+		// palantir macht aus Stonecutter-Markern normale Kommentare ("// ?") und trennt "*///?}" auf
+		replaceRegex 'Stonecutter-Ende', '\\*/\\s*\n\\s*// \\?\\}', '*///?}'
+		replaceRegex 'Stonecutter-Marker', '(?m)// \\?', '//?'
+		removeUnusedImports()
+		endWithNewline()
+	}
+}
