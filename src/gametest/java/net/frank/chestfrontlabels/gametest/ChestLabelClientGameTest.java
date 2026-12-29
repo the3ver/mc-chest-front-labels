@@ -19,6 +19,8 @@ public class ChestLabelClientGameTest implements FabricClientGameTest {
     // Blick nach Süden: die linke Hälfte hat ihre rechte im Uhrzeigersinn, also im Westen
     private static final BlockPos DOUBLE_LEFT = new BlockPos(3, 100, 0);
     private static final BlockPos DOUBLE_RIGHT = new BlockPos(2, 100, 0);
+    // Länger als eine Zeile, der Editor bricht sie selbst um
+    private static final String WRAPPED = "Erze Kohle Gold Eisen Kupfer";
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -51,12 +53,7 @@ public class ChestLabelClientGameTest implements FabricClientGameTest {
             });
             context.waitTicks(20);
 
-            String synced = context.computeOnClient(client ->
-                    Objects.requireNonNull(client.level).getBlockEntity(SINGLE) instanceof ChestBlockEntity chest
-                            ? ChestLabels.labelOf(chest)
-                            : "");
-            if (!synced.equals("Erze\nKohle"))
-                throw new AssertionError("Beschriftung nicht am Client: '" + synced + "'");
+            assertLabelOnClient(context, "Erze\nKohle");
 
             context.takeScreenshot(TestScreenshotOptions.of("chest-labels").withSize(1920, 1080));
 
@@ -72,7 +69,25 @@ public class ChestLabelClientGameTest implements FabricClientGameTest {
             context.takeScreenshot("chest-screen");
             context.clickScreenButton("screen.chest-front-labels.button");
             context.waitForScreen(ChestLabelScreen.class);
+
+            // Lange Zeile ohne Enter eintippen und bestätigen: gespeichert wird, was im Editor steht
+            context.setScreen(() -> new ChestLabelScreen(SINGLE, ""));
+            context.getInput().typeChars(WRAPPED);
+            context.takeScreenshot("editor-wrapped");
+            context.clickScreenButton("gui.done");
+            context.waitTicks(20);
+            context.takeScreenshot("chest-wrapped");
+            assertLabelOnClient(context, WRAPPED);
         }
+    }
+
+    private static void assertLabelOnClient(ClientGameTestContext context, String expected) {
+        String synced = context.computeOnClient(
+                client -> Objects.requireNonNull(client.level).getBlockEntity(SINGLE) instanceof ChestBlockEntity chest
+                        ? ChestLabels.labelOf(chest)
+                        : "");
+        if (!synced.equals(expected))
+            throw new AssertionError("Beschriftung am Client: '" + synced + "', erwartet '" + expected + "'");
     }
 
     private static void label(Level level, BlockPos pos, String text) {

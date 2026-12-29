@@ -1,13 +1,14 @@
 package net.frank.chestfrontlabels;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
+import java.util.stream.Collectors;
 
 // Reine Regeln ohne laufendes Spiel: Text bereinigen und Schriftgröße auf der Truhenfront
 public final class ChestLabelLogic {
 
-    public static final int MAX_LENGTH = 24;
+    // Ganze Beschriftung samt Zeilenumbruch. Eine Grenze je Enter-Zeile würde Text kürzen, den der Editor selbst
+    // umbricht.
+    public static final int MAX_LENGTH = 50;
     // Wie ein Schild: Zeilen brechen bei LINE_WIDTH_PX Schriftpixeln um, Enter beginnt eine neue Zeile
     public static final int MAX_LINES = 2;
     public static final int LINE_WIDTH_PX = 90;
@@ -23,15 +24,16 @@ public final class ChestLabelLogic {
 
     private ChestLabelLogic() {}
 
-    // Höchstens MAX_LINES Zeilen ohne Steuer- und Formatierungszeichen, je auf MAX_LENGTH gekürzt.
+    // Höchstens MAX_LINES Zeilen ohne Steuer- und Formatierungszeichen, zusammen auf MAX_LENGTH gekürzt.
     // Leerer Text heißt: Beschriftung entfernen.
     public static String sanitize(String raw) {
-        List<String> lines = new ArrayList<>(Arrays.stream(raw.split("\n", -1))
+        String text = Arrays.stream(raw.split("\n", -1))
                 .limit(MAX_LINES)
                 .map(ChestLabelLogic::sanitizeLine)
-                .toList());
-        while (!lines.isEmpty() && lines.getLast().isEmpty()) lines.removeLast();
-        return String.join("\n", lines);
+                .collect(Collectors.joining("\n"));
+        int length = Math.min(MAX_LENGTH, text.codePointCount(0, text.length()));
+        // Entfernt auch leere Zeilen am Ende
+        return text.substring(0, text.offsetByCodePoints(0, length)).stripTrailing();
     }
 
     private static String sanitizeLine(String raw) {
@@ -40,7 +42,6 @@ public final class ChestLabelLogic {
         raw.replaceAll("§.?", "")
                 .codePoints()
                 .filter(c -> c >= 0x20 && c != 0x7F)
-                .limit(MAX_LENGTH)
                 .forEach(clean::appendCodePoint);
         return clean.toString().strip();
     }

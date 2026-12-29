@@ -40,7 +40,7 @@ public class ChestLabelScreen extends Screen {
                 .setShowDecorations(false)
                 .build(font, boxWidth, 2 * font.lineHeight + AbstractTextAreaWidget.DEFAULT_TOTAL_PADDING, title);
         labelBox.setLineLimit(ChestLabelLogic.MAX_LINES);
-        labelBox.setCharacterLimit(ChestLabelLogic.MAX_LINES * (ChestLabelLogic.MAX_LENGTH + 1));
+        labelBox.setCharacterLimit(ChestLabelLogic.MAX_LENGTH);
         labelBox.setValue(initialLabel);
         addRenderableWidget(labelBox);
 
