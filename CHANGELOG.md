@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.7 (2026-12-29)
+
+### Behoben
+- keep labels wrapped by the editor instead of cutting them at 24 characters
+
 ## 0.1.6 (2026-12-29)
 
 ### Neu
