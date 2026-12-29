@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6 (2026-12-29)
+
+### Neu
+- support Minecraft 26.4.x and 1.21.11
+
 ## 0.1.4 (2026-11-14)
 
 ### Neu
