@@ -38,10 +38,25 @@ class ChestLabelLogicTest {
     }
 
     @Test
+    void lengthLimitCoversBothLines() {
+        String half = "a".repeat(30);
+        assertEquals(
+                half + "\n" + "a".repeat(ChestLabelLogic.MAX_LENGTH - 31),
+                ChestLabelLogic.sanitize(half + "\n" + half));
+    }
+
+    @Test
     void keepsTwoLinesAndDropsTheRest() {
         assertEquals("Erze\nKohle", ChestLabelLogic.sanitize("Erze\nKohle\nEisen"));
         assertEquals("\nUnten", ChestLabelLogic.sanitize("\nUnten"));
         assertEquals("Oben", ChestLabelLogic.sanitize(" Oben \n  "));
+    }
+
+    // Der Editor bricht lange Zeilen selbst um und liefert sie ohne Zeilenumbruch
+    @Test
+    void keepsLongLineWrappedByTheEditor() {
+        assertEquals("Erze Kohle Gold Eisen Kupfer", ChestLabelLogic.sanitize("Erze Kohle Gold Eisen Kupfer"));
+        assertEquals("iiiiiiiiiiiiiiiiiiiiiiiiiiiiii\nKohle", ChestLabelLogic.sanitize("i".repeat(30) + "\nKohle"));
     }
 
     @Test
