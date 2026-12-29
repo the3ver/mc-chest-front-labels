@@ -1,7 +1,7 @@
 // Stonecutter-Steuerung im Wurzelprojekt. Gebaut wird in versions/<mc>/ mit build.gradle.
 plugins {
 	id 'dev.kikugie.stonecutter'
-	id 'com.diffplug.spotless' version '8.10.4'
+	id 'com.diffplug.spotless' version '8.12.0'
 }
 
 // Für diese Version steht src/ unverändert da; wechseln: ./gradlew "Set active project to <mc>"
